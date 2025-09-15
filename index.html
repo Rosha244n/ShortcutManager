@@ -1,14 +1,4 @@
-
-                    <!DOCTYPE html>
-                    <html lang="en">
-                    <head>
-                        <meta charset="UTF-8">
-                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                        <title>Exported Code</title>
-                        <style></style>
-                    </head>
-                    <body>
-                        <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -34,6 +24,18 @@
             --transition: all 0.3s ease;
         }
 
+        /* Dark theme variables */
+        [data-theme="dark"] {
+            --accent-color: #3b82f6;
+            --primary-bg: #121212;
+            --card-bg: #1e1e1e;
+            --text-primary: #f8f9fa;
+            --text-secondary: #adb5bd;
+            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.2);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.3);
+        }
+
         /* Global Styles */
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
@@ -43,8 +45,33 @@
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
 
+        /* Theme Toggle Button */
+        .theme-toggle {
+            background: none;
+            border: none;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-primary);
+            transition: var(--transition);
+        }
+
+        .theme-toggle:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="dark"] .theme-toggle:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Rest of the CSS remains the same with some minor adjustments for dark mode */
         /* Header Styles */
         header {
             background-color: var(--card-bg);
@@ -73,6 +100,7 @@
         .header-actions {
             display: flex;
             gap: 0.5rem;
+            align-items: center;
         }
 
         /* Button Styles */
@@ -106,8 +134,16 @@
             color: var(--text-primary);
         }
 
+        [data-theme="dark"] button.secondary {
+            background-color: #2d2d2d;
+        }
+
         button.secondary:hover {
             background-color: #dee2e6;
+        }
+
+        [data-theme="dark"] button.secondary:hover {
+            background-color: #3d3d3d;
         }
 
         button.danger {
@@ -132,6 +168,8 @@
             border: 1px solid #ced4da;
             font-size: 0.875rem;
             transition: var(--transition);
+            background-color: var(--card-bg);
+            color: var(--text-primary);
         }
 
         .search-input:focus {
@@ -189,6 +227,10 @@
             border-radius: 0.5rem;
             object-fit: cover;
             background-color: #f1f3f5;
+        }
+
+        [data-theme="dark"] .shortcut-icon {
+            background-color: #2d2d2d;
         }
 
         .shortcut-name {
@@ -286,6 +328,10 @@
             align-items: center;
         }
 
+        [data-theme="dark"] .modal-header {
+            border-bottom: 1px solid #2d2d2d;
+        }
+
         .modal-title {
             font-size: 1.25rem;
             font-weight: 600;
@@ -311,6 +357,10 @@
             color: var(--text-primary);
         }
 
+        [data-theme="dark"] .modal-close:hover {
+            background-color: #2d2d2d;
+        }
+
         .modal-body {
             padding: 1.5rem;
         }
@@ -333,6 +383,8 @@
             border-radius: 0.5rem;
             font-size: 0.875rem;
             transition: var(--transition);
+            background-color: var(--card-bg);
+            color: var(--text-primary);
         }
 
         .form-input:focus {
@@ -347,6 +399,10 @@
             display: flex;
             justify-content: flex-end;
             gap: 0.5rem;
+        }
+
+        [data-theme="dark"] .modal-footer {
+            border-top: 1px solid #2d2d2d;
         }
 
         /* Toast Notification */
@@ -428,6 +484,9 @@
                     </button>
                     <input type="file" id="import-input" accept=".json">
                 </div>
+                <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
+                    <span id="theme-icon">🌙</span>
+                </button>
                 <button id="add-btn">
                     <span>+ Add</span>
                 </button>
@@ -504,9 +563,12 @@
         const iconInput = document.getElementById('icon-input');
         const shortcutForm = document.getElementById('shortcut-form');
         const toast = document.getElementById('toast');
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
 
         // Constants
         const STORAGE_KEY = 'ws_shortcuts_v1';
+        const THEME_STORAGE_KEY = 'ws_theme';
         const FAVICON_API_URL = 'https://www.google.com/s2/favicons?sz=128&domain=';
 
         // State
@@ -516,8 +578,40 @@
         // Initialize App
         function init() {
             loadShortcuts();
+            loadThemePreference();
             renderShortcuts();
             setupEventListeners();
+        }
+
+        // Load theme preference from localStorage
+        function loadThemePreference() {
+            const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+            if (savedTheme) {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+                updateThemeIcon(savedTheme);
+            } else {
+                // Check for system preference
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const theme = prefersDark ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', theme);
+                updateThemeIcon(theme);
+                localStorage.setItem(THEME_STORAGE_KEY, theme);
+            }
+        }
+
+        // Update theme icon based on current theme
+        function updateThemeIcon(theme) {
+            themeIcon.textContent = theme === 'dark' ? '☀️' : '🌙';
+        }
+
+        // Toggle theme between light and dark
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem(THEME_STORAGE_KEY, newTheme);
+            updateThemeIcon(newTheme);
         }
 
         // Load shortcuts from localStorage
@@ -901,6 +995,9 @@
                 }
             });
             
+            // Theme toggle
+            themeToggle.addEventListener('click', toggleTheme);
+            
             // Modal close buttons
             modalClose.addEventListener('click', closeModal);
             cancelBtn.addEventListener('click', closeModal);
@@ -943,20 +1040,3 @@
     </script>
 </body>
 </html>
-                        <script>function showMessage() {
-    const output = document.getElementById('output');
-    output.innerHTML = '<p>Hello! You clicked the button.</p>';
-    
-    // Create a new element
-    const newElement = document.createElement('div');
-    newElement.innerHTML = '<p>This is dynamically added content!</p>';
-    newElement.style.marginTop = '10px';
-    newElement.style.padding = '10px';
-    newElement.style.backgroundColor = '#e6f7ff';
-    newElement.style.borderLeft = '4px solid #0096FF';
-    
-    output.appendChild(newElement);
-}</script>
-                    </body>
-                    </html>
-                
